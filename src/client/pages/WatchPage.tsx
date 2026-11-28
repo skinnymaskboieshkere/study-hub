@@ -1,3 +1,4 @@
+import { timecodeUrl } from "@shared/note-templates";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useWatch } from "@/app/queries";
 import { StudyScreen } from "@/components/player/StudyScreen";
@@ -41,6 +42,17 @@ export function WatchPage() {
     return (
       <div className="pt-8">
         <QueryError error={watch.error} onRetry={() => void watch.refetch()} />
+        {/* A timecode of a video outside the catalog, e.g. the original of a dubbed lecture. */}
+        {/^[\w-]{11}$/.test(youtubeId) && (
+          <a
+            href={timecodeUrl(youtubeId, startAt ?? 0)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 mr-4 inline-block text-lilac underline-offset-4 hover:underline"
+          >
+            Открыть это видео на YouTube
+          </a>
+        )}
         <Link
           to="/courses"
           className="mt-4 inline-block text-lilac underline-offset-4 hover:underline"

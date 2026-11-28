@@ -16,6 +16,7 @@ import { subjectChipOptions } from "@/app/labels";
 import { useCreateFolder, useNoteTree, useTags } from "@/app/notes-queries";
 import { FilterChips } from "@/components/FilterChips";
 import { Button } from "@/components/ui/button";
+import { StudyNotesButton } from "@/components/study/StudyNotesButton";
 import {
   Dialog,
   DialogContent,
@@ -87,6 +88,7 @@ export function NoteSidebar(props: NoteSidebarProps) {
         >
           <CalendarDays />
         </Button>
+        <StudyNotesButton />
         <Button
           asChild
           size="icon-sm"

@@ -13,6 +13,8 @@ import { progressRoutes } from "./routes/progress";
 import { roadmapRoutes } from "./routes/roadmap";
 import { settingsRoutes } from "./routes/settings";
 import { statsRoutes } from "./routes/stats";
+import { studyRoutes } from "./routes/study";
+import { readStudyContent } from "./study/study-content";
 import { taskRoutes } from "./routes/tasks";
 import type { YouTubeClient } from "./youtube/client";
 
@@ -60,7 +62,9 @@ export async function buildApp({
   await app.register(taskRoutes, { prefix: "/api", db });
   await app.register(roadmapRoutes, { prefix: "/api", db });
   const notesService = notes ?? new NotesService(db, undefined);
-  await app.register(notesRoutes, { prefix: "/api", db, notes: notesService });
+  const study = readStudyContent(seedDir);
+  await app.register(notesRoutes, { prefix: "/api", db, notes: notesService, study });
+  await app.register(studyRoutes, { prefix: "/api", notes: notesService, study });
   await app.register(statsRoutes, { prefix: "/api", db, notes: notesService });
   await app.register(settingsRoutes, {
     prefix: "/api",

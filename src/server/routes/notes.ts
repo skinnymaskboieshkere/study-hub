@@ -21,6 +21,7 @@ import {
 } from "../notes/note-index";
 import { NoteConflictError, type NotesService } from "../notes/notes-service";
 import { VaultError } from "../notes/vault";
+import type { StudyContent } from "../study/study-content";
 
 /** Vault errors become readable answers; anything else is a real server error. */
 function fail(reply: FastifyReply, error: unknown) {
@@ -34,10 +35,11 @@ function fail(reply: FastifyReply, error: unknown) {
 type PathQuery = { Querystring: { path?: string } };
 
 /** Notes in the Obsidian vault (SPEC §6.5). */
-export const notesRoutes: FastifyPluginAsync<{ db: AppDatabase; notes: NotesService }> = async (
-  app,
-  { db, notes },
-) => {
+export const notesRoutes: FastifyPluginAsync<{
+  db: AppDatabase;
+  notes: NotesService;
+  study: StudyContent;
+}> = async (app, { db, notes, study }) => {
   app.get("/notes/status", async () => notes.status());
 
   app.get("/notes/version", async () => ({ version: notes.version }));
@@ -104,7 +106,7 @@ export const notesRoutes: FastifyPluginAsync<{ db: AppDatabase; notes: NotesServ
     const body = LectureNoteCreateSchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: "Неверное видео" });
     return notes
-      .lectureNote(body.data.youtubeId, body.data.course)
+      .lectureNote(body.data.youtubeId, body.data.course, study.lessons.get(body.data.youtubeId))
       .then((note) => reply.code(note.created ? 201 : 200).send(note))
       .catch((error) => fail(reply, error));
   });

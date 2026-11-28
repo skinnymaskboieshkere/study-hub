@@ -13,6 +13,9 @@ const server = spawn(process.execPath, ["dist/server/index.js"], {
   stdio: "inherit",
   env: {
     ...process.env,
+    // The same zone as the browser (playwright.config.ts): with the server in UTC, as on CI,
+    // "today" would differ for the two between midnight and 2–3 a.m. in Kyiv.
+    TZ: "Europe/Kyiv",
     VAULT_PATH: vault,
     DATA_DIR: path.join(root, "data"),
     PORT: process.env.E2E_PORT ?? "5200",

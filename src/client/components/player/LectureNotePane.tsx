@@ -14,6 +14,7 @@ import {
   useTags,
 } from "@/app/notes-queries";
 import { useAppSettings } from "@/app/settings-queries";
+import { useStudyMaterial } from "@/app/study-queries";
 import { MarkdownPreview } from "@/components/notes/MarkdownPreview";
 import { NoteEditor, type NoteEditorHandle } from "@/components/notes/NoteEditor";
 import { useNoteCompletion } from "@/components/notes/useNoteCompletion";
@@ -123,6 +124,14 @@ function LectureNote({ path, ...props }: LectureNotePaneProps & { path: string }
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const paths = useMemo(() => (list.data ?? []).map((note) => note.path), [list.data]);
   const { timecodeHotkey } = useAppSettings();
+  // A note made before the ready digest appeared can take it in; nothing is replaced.
+  const digest = useStudyMaterial(props.youtubeId).data?.digest;
+  const canAddDigest =
+    digest &&
+    mode === "edit" &&
+    document.doc.phase === "ready" &&
+    !document.conflict &&
+    !document.text.includes("## Основные понятия");
   const timecode = () => {
     props.onTimecodeTaken?.();
     return timecodeMarkdown(props.youtubeId, props.currentTime());
@@ -212,6 +221,18 @@ function LectureNote({ path, ...props }: LectureNotePaneProps & { path: string }
             Оставить мою
           </Button>
         </div>
+      )}
+
+      {canAddDigest && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mb-2 self-start"
+          onClick={() => editor.current?.append(digest)}
+        >
+          <NotebookPen aria-hidden />
+          Добавить готовый конспект
+        </Button>
       )}
 
       <div className="min-h-[50vh] flex-1 overflow-y-auto lg:min-h-0">

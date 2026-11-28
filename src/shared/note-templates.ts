@@ -2,6 +2,7 @@
  * Video ↔ notes (SPEC §6.6): YouTube timecode links, the lecture note and the daily note.
  * Shared by the server (index, creating notes) and the client (hotkey, clicks).
  */
+import type { DigestParts } from "./study";
 
 export interface VideoLink {
   videoId: string;
@@ -58,8 +59,11 @@ export function clock(totalSeconds: number): string {
  */
 export function timecodeMarkdown(videoId: string, seconds: number): string {
   const at = Math.max(0, Math.floor(seconds));
-  return `[▶ ${clock(at)}](https://www.youtube.com/watch?v=${videoId}&t=${at}s)`;
+  return `[▶ ${clock(at)}](${timecodeUrl(videoId, at)})`;
 }
+
+export const timecodeUrl = (videoId: string, seconds: number) =>
+  `https://www.youtube.com/watch?v=${videoId}&t=${Math.max(0, Math.floor(seconds))}s`;
 
 /** Characters that break file names or Obsidian links become spaces. */
 export function safeFileName(name: string, maxLength = 120): string {
@@ -102,8 +106,11 @@ export interface LectureValues {
   subject: string;
 }
 
-/** The built-in lecture template: frontmatter and the sections from SPEC §6.6. */
-export function defaultLectureNote(values: LectureValues): string {
+/**
+ * The built-in lecture template: frontmatter and the sections from SPEC §6.6. With ready material
+ * the summary, the concepts and the timeline are filled in.
+ */
+export function defaultLectureNote(values: LectureValues, digest?: DigestParts): string {
   return [
     "---",
     "type: lecture",
@@ -118,12 +125,15 @@ export function defaultLectureNote(values: LectureValues): string {
     "",
     `Курс: ${values.courseTitle} · [Видео](${values.url})`,
     "",
+    ...(digest ? [digest.attribution, ""] : []),
     "## Главные идеи",
     "",
-    "- ",
+    digest ? digest.summary : "- ",
     "",
+    ...(digest ? ["## Основные понятия", "", ...digest.concepts, ""] : []),
     "## Таймкоды",
     "",
+    ...(digest ? [...digest.timeline, ""] : []),
     "## Формулы",
     "",
     "## Непонятно",

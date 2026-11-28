@@ -8,6 +8,7 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +35,8 @@ interface PlayerToolbarProps {
   onShowPlaylist?: () => void;
   previousTo: string | null;
   nextTo: string | null;
+  /** More actions next to the note and bookmark buttons (flashcards). */
+  extra?: ReactNode;
 }
 
 export function PlayerToolbar(props: PlayerToolbarProps) {
@@ -72,6 +75,7 @@ export function PlayerToolbar(props: PlayerToolbarProps) {
         <NotebookPen aria-hidden />
         Конспект
       </Button>
+      {props.extra}
       {props.onShowPlaylist && (
         <Button variant="ghost" onClick={props.onShowPlaylist}>
           <ListVideo aria-hidden />
