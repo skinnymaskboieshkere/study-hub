@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Deck } from "./study";
 import type { Collection, Subject, TrackSlug, VideoKind } from "./catalog";
 import { CollectionSchema, YoutubeIdSchema } from "./catalog";
 import type { LessonStatus } from "./progress";
@@ -426,6 +427,19 @@ export interface LectureNoteDto {
   /** null: the lecture has no note yet. */
   path: string | null;
   created: boolean;
+}
+
+/** Ready material of a lesson: the digest as Markdown and the flashcards of its topic. */
+export interface StudyMaterialDto {
+  digest: string | null;
+  deck: Deck | null;
+}
+
+export interface StudyNotesDto {
+  created: number;
+  existing: number;
+  /** Lessons that are no longer in the catalog. */
+  skipped: number;
 }
 
 export const DailyNoteSchema = z.object({ date: IsoDateSchema });

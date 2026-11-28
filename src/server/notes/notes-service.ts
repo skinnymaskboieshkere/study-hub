@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type {
   LectureNoteDto,
+  WatchDto,
   NoteFileDto,
   NoteListItemDto,
   NoteSavedDto,
@@ -23,6 +24,7 @@ import {
   type LectureValues,
 } from "@shared/note-templates";
 import { noteName, parseNote } from "@shared/notes";
+import { digestBlock, digestParts, type LessonDigest } from "@shared/study";
 import { watch, type FSWatcher } from "chokidar";
 import { getCourse } from "../catalog/catalog-repository";
 import { getWatch } from "../catalog/catalog-service";
@@ -270,15 +272,17 @@ export class NotesService {
    * "Конспект" (SPEC §6.6): the lecture note `Courses/<Курс>/<NN> - <Лекция>.md` from
    * `Templates/Лекция.md` or the built-in template. An existing note is opened, not doubled.
    */
-  async lectureNote(youtubeId: string, courseSlug?: string): Promise<LectureNoteDto> {
+  async lectureNote(
+    youtubeId: string,
+    courseSlug?: string,
+    lesson?: LessonDigest,
+  ): Promise<LectureNoteDto> {
     const vault = this.requireVault();
     const existing = lectureNoteFor(this.db, youtubeId);
     if (existing) return { path: existing, created: false };
 
     const watch = getWatch(this.db, youtubeId, courseSlug);
     if (!watch) throw new VaultError("Этого видео нет в каталоге", 404);
-    const lessons = watch.course.units.flatMap((unit) => unit.lessons);
-    const number = lessons.findIndex((lesson) => lesson.youtubeId === youtubeId) + 1;
     const values: LectureValues = {
       title: watch.video.title,
       course: watch.course.slug,
@@ -289,17 +293,30 @@ export class NotesService {
       subject: getCourse(this.db, watch.course.slug)?.subject ?? "lecture",
     };
     const template = await this.template("Лекция");
-    const content = template
+    let content = template
       ? withVideo(lectureNoteFromTemplate(template, values), values)
-      : defaultLectureNote(values);
+      : defaultLectureNote(values, lesson && digestParts(lesson));
+    // The template of the student stays as it is; the ready digest goes after it.
+    if (template && lesson) content = `${content.trimEnd()}\n\n${digestBlock(lesson)}`;
 
-    const wanted = lectureNotePath(watch.course.shortTitle, Math.max(1, number), watch.video.title);
+    const wanted = lecturePathOf(watch);
     const folder = wanted.slice(0, wanted.lastIndexOf("/"));
     const notePath = existsInVault(vault, wanted)
       ? vault.freeNotePath(folder, noteName(wanted))
       : wanted;
     await this.save(notePath, content, null);
     return { path: notePath, created: true };
+  }
+
+  /**
+   * Is there already a note for this lesson — by `video:` or just by the file name (a note the
+   * student made by hand)? The bulk run must not put a second one beside it.
+   */
+  hasLectureNote(youtubeId: string, courseSlug: string): boolean {
+    if (lectureNoteFor(this.db, youtubeId)) return true;
+    const watch = getWatch(this.db, youtubeId, courseSlug);
+    if (!watch) return false;
+    return existsInVault(this.requireVault(), lecturePathOf(watch));
   }
 
   /** Daily note `Daily/YYYY-MM-DD.md` (SPEC §6.5) with the day's plan as a checklist. */
@@ -390,6 +407,13 @@ function dayTitle(date: string): string {
     .format(fromIsoDate(date))
     .replace(/\s*г\.$/, "");
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** `Courses/<course>/<NN> - <lesson>.md`, numbered by the place in the course. */
+function lecturePathOf(watch: WatchDto): string {
+  const lessons = watch.course.units.flatMap((unit) => unit.lessons);
+  const number = lessons.findIndex((lesson) => lesson.youtubeId === watch.video.youtubeId) + 1;
+  return lectureNotePath(watch.course.shortTitle, Math.max(1, number), watch.video.title);
 }
 
 /**
