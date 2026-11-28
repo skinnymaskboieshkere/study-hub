@@ -142,6 +142,18 @@ docs/         BRIEF, ASSESSMENT, design references
   longer exists is a 409, so a late autosave never brings a renamed note back. Pasted pictures go to
   `attachments/` as "Pasted image YYYYMMDDHHmmss.png"; `/api/notes/image?link=` finds them by name.
 
+## Study material (flashcards and digests)
+
+- `seed/study/lessons/<youtubeId>.json` (summary, concepts, timeline, source) and `seed/study/decks/<id>.json`
+  (exactly 20 cards; a deck covers a lecture with its recitation, or a short topic). Schemas: `src/shared/study.ts`;
+  `src/server/study/study-content.test.ts` checks them against the catalog. Read on server start.
+- Written only from official subtitles (`scripts/captions.ts`: cdn.cs50.net, ocw.mit.edu; both CC BY-NC-SA 4.0),
+  never from titles or general knowledge. Raw subtitles are not committed. No subtitles → no material.
+- CS50x lectures play a Russian dub that does not match the original in time: their timecodes point to the
+  English original (`source.videoId` + `source.durationSec`).
+- Digests go into lecture notes when a note is created; the bulk button in Notes asks first and never changes
+  an existing note.
+
 ## Environment
 
 - `.env` (gitignored; template in `.env.example`): `YOUTUBE_API_KEY`, `VAULT_PATH` (the user's existing Obsidian vault in OneDrive), `PORT=5180`.
