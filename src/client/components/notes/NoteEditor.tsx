@@ -33,6 +33,8 @@ export interface NoteEditorHandle {
   focus: () => void;
   /** Inserts text at the cursor (a template). */
   insert: (text: string) => void;
+  /** Adds a block after the end of the note, wherever the cursor is. */
+  append: (text: string) => void;
   /** The timecode hotkey pressed outside the editor: never lands in the YAML properties. */
   insertTimecode: (link: string) => void;
 }
@@ -233,6 +235,19 @@ export function NoteEditor({
     },
     insert(text) {
       if (view.current) insertText(view.current, text);
+    },
+    append(text) {
+      const editor = view.current;
+      if (!editor) return;
+      const end = editor.state.doc.length;
+      const insert = `\n\n${text}`;
+      editor.dispatch({
+        changes: { from: end, insert },
+        selection: { anchor: end + insert.length },
+        scrollIntoView: true,
+        userEvent: "input",
+      });
+      editor.focus();
     },
     insertTimecode(link) {
       if (view.current) insertTimecode(view.current, link, placed.current);

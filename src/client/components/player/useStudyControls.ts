@@ -1,5 +1,6 @@
 import { useRef, type RefObject } from "react";
 import { useNavigate } from "react-router";
+import { timecodeUrl } from "@shared/note-templates";
 import { toast } from "sonner";
 import { hotkeyLabel } from "@shared/settings";
 import { useAddBookmark } from "@/app/queries";
@@ -13,6 +14,8 @@ interface StudyControlsInput {
   player: YT.Player | null;
   playing: boolean;
   youtubeId: string;
+  /** The English original of a dubbed lecture: ready timecodes point there. */
+  originalId: string | null;
   time: () => number;
   rate: number;
   applyRate: (rate: number) => void;
@@ -56,6 +59,10 @@ export function useStudyControls(input: StudyControlsInput) {
     if (youtubeId === input.youtubeId) {
       seekTo(seconds);
       player?.playVideo();
+    } else if (youtubeId === input.originalId) {
+      // The original is not a lesson of the catalog: it opens on YouTube.
+      player?.pauseVideo();
+      window.open(timecodeUrl(youtubeId, seconds), "_blank", "noopener");
     } else {
       void navigate(`${input.lessonUrl(youtubeId)}&t=${Math.floor(seconds)}`);
     }

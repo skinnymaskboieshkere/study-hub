@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { PROGRESS_QUERY_KEYS, useSetCompletion, useSetItemDone } from "@/app/queries";
 import { useAppSettings } from "@/app/settings-queries";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { LessonCards } from "@/components/study/LessonCards";
 import { Skeleton } from "@/components/ui/skeleton";
 import { segmentStart, type PlanSegment } from "@/lib/segment";
 import { PLAYER_STATE, tryRussianCaptions } from "@/lib/youtube-iframe";
@@ -112,6 +113,7 @@ export function StudyScreen({ watch, segment, startAt, focus, onToggleFocus }: S
     player,
     playing,
     youtubeId: video.youtubeId,
+    originalId: video.originalYoutubeId,
     time,
     rate,
     applyRate,
@@ -206,6 +208,13 @@ export function StudyScreen({ watch, segment, startAt, focus, onToggleFocus }: S
           onShowPlaylist={noteOpen ? () => setPlaylistOpen(true) : undefined}
           previousTo={watch.previousYoutubeId ? lessonUrl(watch.previousYoutubeId) : null}
           nextTo={watch.nextYoutubeId ? lessonUrl(watch.nextYoutubeId) : null}
+          extra={
+            <LessonCards
+              videoId={video.youtubeId}
+              finished={completed || segmentDone}
+              onOpen={() => player?.pauseVideo()}
+            />
+          }
         />
       </div>
       <div className="mt-4">
